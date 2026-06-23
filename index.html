@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>[15th] Nukey_WP // MISSION COMPLETE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&family=Roboto+Mono:wght@400;500;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: #060709;
+            color: #fff;
+            font-family: 'Oswald', sans-serif;
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            letter-spacing: 1px;
+            padding: 15px;
+            position: relative;
+        }
+
+        /* Ambient Tactical Background & Searchlight Effects */
+        .cod-background {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('cod-bg.jpg') center center/cover no-repeat;
+            z-index: -4;
+            filter: brightness(0.3) contrast(1.1);
+        }
+
+        .overlay-vignette {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0.4) 0%, rgba(10,12,16,0.95) 100%);
+            z-index: -3;
+        }
+
+        /* Helicopter Searchlight Simulation */
+        .searchlight {
+            position: fixed;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.08) 0%, rgba(255,255,255,0) 40%);
+            z-index: -2;
+            animation: chopperLight 14s infinite linear;
+            pointer-events: none;
+        }
+
+        @keyframes chopperLight {
+            0% { transform: rotate(0deg); }
+            50% { transform: rotate(180deg) scale(1.1); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Canvas Particle Overlays */
+        #rainCanvas, #fwCanvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+        }
+        #rainCanvas { z-index: -1; }
+        #fwCanvas { z-index: 999; }
+
+        /* Scanning HUD lines */
+        .hud-scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.3) 50%);
+            background-size: 100% 4px;
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* AUDIO UNLOCK SPLASH SCREEN (Fixes browser blocking sound) */
+        .start-gate-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #0a0d14;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease, visibility 0.5s;
+        }
+
+        .start-gate-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .gate-title {
+            font-size: 2rem;
+            color: #ceae47;
+            letter-spacing: 5px;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            font-family: 'Roboto Mono', monospace;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .btn-start-deploy {
+            background: transparent;
+            color: #fff;
+            border: 2px solid #ceae47;
+            padding: 16px 50px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(206,174,71,0.2);
+            animation: pulseButton 1.5s infinite ease-in-out;
+        }
+
+        .btn-start-deploy:hover {
+            background: #ceae47;
+            color: #000;
+            box-shadow: 0 0 30px rgba(206,174,71,0.6);
+        }
+
+        @keyframes pulseButton {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 15px rgba(206,174,71,0.2); }
+            50% { transform: scale(1.03); box-shadow: 0 0 25px rgba(206,174,71,0.4); }
+        }
+
+        /* Tactical Mini-Map Graphic Component */
+        .hud-minimap {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 90px;
+            height: 90px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            background: rgba(10, 14, 18, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 5;
+            overflow: hidden;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+
+        .minimap-radar-line {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(206, 174, 71, 0.15) 0%, rgba(206, 174, 71, 0) 50%);
+            transform-origin: center;
+            animation: radarSweep 3s infinite linear;
+        }
+
+        .minimap-blip {
+            position: absolute;
+            top: 40%; left: 60%;
+            width: 6px; height: 6px;
+            background: #ff3b30;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #ff3b30;
+            animation: pulseBlip 1.5s infinite ease-in-out;
+        }
+
+        @keyframes radarSweep { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes pulseBlip { 0%, 100% { transform: scale(1); opacity: 0.4; } 50% { transform: scale(1.6); opacity: 1; } }
+
+        /* Main Screen Layout Container */
+        .mission-container {
+            width: 100%;
+            max-width: 1000px;
+            background: rgba(14, 17, 22, 0.88);
+            border: 1px solid rgba(206, 174, 71, 0.25);
+            border-left: 5px solid #ceae47;
+            padding: 30px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            position: relative;
+            opacity: 0; /* Handled dynamically by JS on click */
+        }
+
+        .mission-container.visible {
+            animation: systemBoot 0.7s cubic-bezier(0.15, 0.85, 0.45, 1) both;
+        }
+
+        @keyframes systemBoot {
+            0% { opacity: 0; transform: scale(0.96) translateY(10px); filter: brightness(3); }
+            100% { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1); }
+        }
+
+        /* Top Bar Profile Details */
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            margin-top: 10px;
+        }
+
+        .profile-info h2 {
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+        }
+
+        .clan-tag { color: #ceae47; margin-right: 4px; }
+        
+        .sub-ticker {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.8rem;
+            color: #8a94a6;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .match-id-badge {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.85rem;
+            background: rgba(255,255,255,0.05);
+            padding: 6px 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #ceae47;
+        }
+
+        /* Center Stage Announcement Title Banner */
+        .banner-center {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .banner-center .subtitle {
+            font-size: 1.1rem;
+            color: #ceae47;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .banner-center h1 {
+            font-size: clamp(2.8rem, 6vw, 4.8rem);
+            font-weight: 700;
+            line-height: 0.95;
+            letter-spacing: 3px;
+            color: #fff;
+            text-shadow: 0 0 25px rgba(255,255,255,0.15);
+        }
+
+        /* Main Split Grid Information Blocks - Fully Responsive */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .panel-card {
+            background: rgba(8, 10, 13, 0.8);
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 20px;
+            position: relative;
+        }
+
+        .panel-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 4px; height: 100%;
+            background: #ceae47;
+        }
+
+        .panel-label {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.75rem;
+            color: #6c7a9c;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+        }
+
+        .objective-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #f1f5f9;
+        }
+
+        /* XP Counter Bars */
+        .xp-container-box {
+            margin-top: 15px;
+        }
+
+        .xp-numerical-row {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+
+        .xp-bar-outline {
+            width: 100%;
+            height: 18px;
+            background: #11141a;
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 2px;
+        }
+
+        .xp-bar-progress {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #aa861d 0%, #ceae47 100%);
+            box-shadow: 0 0 8px rgba(206,174,71,0.4);
+        }
+
+        /* Dynamic classes handled by JS engine triggers */
+        .xp-bar-progress.animate-fill {
+            width: 100%;
+            transition: width 2.4s cubic-bezier(0.1, 0.8, 0.2, 1);
+        }
+
+        /* Stats Snapshot Layout rows */
+        .stat-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px dashed rgba(255,255,255,0.08);
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.9rem;
+        }
+        .stat-item-row:last-child { border: none; }
+        .stat-value-highlight { color: #ceae47; font-weight: bold; }
+
+        /* Weapon Unlock Silhouette Graphics Widget */
+        .weapon-unlock-widget {
+            display: flex;
+            align-items: center;
+            background: rgba(20, 26, 31, 0.7);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            margin-top: 15px;
+            padding: 12px;
+        }
+
+        .weapon-silhouette {
+            width: 100px;
+            height: auto;
+            opacity: 0.35;
+            margin-right: 15px;
+            filter: invert(1);
+        }
+
+        .weapon-meta {
+            font-family: 'Roboto Mono', monospace;
+        }
+        .weapon-meta .tag {
+            font-size: 0.7rem;
+            background: #4caf50;
+            color: #000;
+            padding: 1px 4px;
+            font-weight: bold;
+        }
+        .weapon-meta .w-name {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.2rem;
+            color: #fff;
+            margin-top: 2px;
+        }
+
+        /* Action Controls Block */
+        .control-footer {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .btn-claim-reward {
+            background: #ceae47;
+            color: #000;
+            border: none;
+            padding: 14px 40px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 20px rgba(206,174,71,0.25);
+        }
+
+        .btn-claim-reward:hover {
+            background: #e0be53;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(206,174,71,0.45);
+        }
+
+        .prompt-subtext {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.75rem;
+            color: #6c7a9c;
+            margin-top: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* CUSTOM GAME LEVEL POPUP MODAL (Fixes image_174abb.png issue) */
+        .tactical-modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 7, 10, 0.95);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .tactical-modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .tactical-modal-box {
+            width: 100%;
+            max-width: 550px;
+            background: #0f1319;
+            border: 2px solid #ceae47;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(206,174,71,0.2);
+            transform: scale(0.9);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .tactical-modal-overlay.active .tactical-modal-box {
+            transform: scale(1);
+        }
+
+        .modal-icon-badge {
+            width: 80px;
+            height: 80px;
+            background: #171d26;
+            border: 2px solid #ceae47;
+            transform: rotate(45deg);
+            margin: 0 auto 25px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(206,174,71,0.3);
+        }
+
+        .modal-icon-badge span {
+            transform: rotate(-45deg);
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ceae47;
+        }
+
+        .modal-title {
+            font-size: 2.2rem;
+            color: #fff;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .modal-body-intel {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.95rem;
+            color: #b1b9c9;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding: 20px 0;
+        }
+
+        .btn-modal-close {
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 10px 30px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-modal-close:hover {
+            background: #ceae47;
+            color: #000;
+            border-color: #ceae47;
+        }
+
+        /* Dynamic Screen Shake effect triggered on Level Up */
+        .screen-shake {
+            animation: shakeUi 0.4s ease-in-out;
+        }
+        @keyframes shakeUi {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-4px) translateY(-2px); }
+            40%, 80% { transform: translateX(4px) translateY(2px); }
+        }
+
+        /* Responsiveness corrections for mobile phones */
+        @media (max-width: 540px) {
+            body { padding: 10px; overflow-y: auto; }
+            .hud-minimap { display: none; }
+            .mission-container { padding: 15px; opacity: 1; }
+            .hud-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .match-id-badge { align-self: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- INTERACTIVE SPLASH GATEWAY: Bypasses browser autoplay restrictions completely -->
+    <div class="start-gate-overlay" id="startGate">
+        <div class="gate-title">Incoming Tactical Transmission...</div>
+        <button class="btn-start-deploy" onclick="initiateDeploymentSequence()">Deploy Screen</button>
+    </div>
+
+    <!-- HUD and Environment Layers -->
+    <div class="hud-scanlines"></div>
+    <div class="cod-background"></div>
+    <div class="overlay-vignette"></div>
+    <div class="searchlight"></div>
+
+    <!-- Particles Canvases -->
+    <canvas id="rainCanvas"></canvas>
+    <canvas id="fwCanvas"></canvas>
+
+    <!-- Audio Targets -->
+    <audio id="rankUpAudio" src="audio/rankup.mp3" preload="auto"></audio>
+    <audio id="birthdayAudio" src="audio/birthday.mp3" preload="auto" loop></audio>
+
+    <!-- Interactive Minimap Radar Graphic -->
+    <div class="hud-minimap">
+        <div class="minimap-radar-line"></div>
+        <div class="minimap-blip"></div>
+    </div>
+
+    <!-- Main Display Terminal Base -->
+    <div class="mission-container" id="mainTerminal">
+        
+        <div class="hud-header">
+            <div class="profile-info">
+                <h2><span class="clan-tag">[15th]</span>Nukey_WP</h2>
+                <div class="sub-ticker">Operator: Neakail Wessels</div>
+            </div>
+            <div class="match-id-badge">
+                STATUS: SECURE // TIER_15_AAR
+            </div>
+        </div>
+
+        <div class="banner-center">
+            <span class="subtitle">After Action Deployment Report</span>
+            <h1>MISSION COMPLETE</h1>
+        </div>
+
+        <div class="dashboard-grid">
+            
+            <!-- Left Info Panel Frame -->
+            <div class="panel-card">
+                <div class="panel-label">Primary Operational Objective</div>
+                <div class="objective-title">Survive another year.</div>
+                
+                <div class="xp-container-box">
+                    <div class="xp-numerical-row">
+                        <span style="color: #4caf50; font-weight: bold;">RANK UP // TIER 15 ACCESSED</span>
+                        <span id="xpNumberCounter" style="color: #8a94a6;">0 / 1000 XP</span>
+                    </div>
+                    <div class="xp-bar-outline">
+                        <div class="xp-bar-progress" id="progressBarFill"></div>
+                    </div>
+                </div>
+
+                <!-- Custom Interactive Weapon Unlock Notification inside Panel -->
+                <div class="weapon-unlock-widget">
+                    <svg class="weapon-silhouette" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M2,19 L5,19 L6,15 L14,15 L15,12 L22,12 L22,10 L14,10 L12,7 L5,7 L3,11 L2,11 Z"/>
+                        <path d="M7,15 L9,19 L12,19 L10,15 Z"/>
+                    </svg>
+                    <div class="weapon-meta">
+                        <span class="tag">UNLOCKED AT LVL 15</span>
+                        <div class="w-name">M4A1 - Birthday Custom</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side Column Stats Snapshots -->
+            <div class="panel-card">
+                <div class="panel-label">Career Deployment Statistics</div>
+                <div class="stat-box-container">
+                    <div class="stat-item-row">
+                        <span>Total Match Time</span>
+                        <span class="stat-value-highlight">15 Years</span>
+                    </div>
+                    <div class="stat-item-row">
+                        <span>Combat XP Earned</span>
+                        <span class="stat-value-highlight" style="color: #4caf50;">+1,000 XP</span>
+                    </div>
+                    <div class="stat-item-row">
+                        <span>Overall K/D Ratio</span>
+                        <span class="stat-value-highlight">UNBEATEN (∞)</span>
+                    </div>
+                    <div class="stat-item-row">
+                        <span>Next Rank Evolution</span>
+                        <span class="stat-value-highlight" style="color: #8a94a6;">Level 16 (Prestige Elite)</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Action Input Footer Row -->
+        <div class="control-footer">
+            <button class="btn-claim-reward" onclick="openSecureIntelModal()">Claim Rank Rewards</button>
+            <div class="prompt-subtext">Press X To Continue</div>
+        </div>
+
+    </div>
+
+    <!-- CUSTOM GAME POPUP INTEL OVERLAY -->
+    <div class="tactical-modal-overlay" id="intelModal">
+        <div class="tactical-modal-box">
+            <div class="modal-icon-badge">
+                <span>15</span>
+            </div>
+            <h3 class="modal-title">Intel Decrypted</h3>
+            <p class="modal-body-intel">
+                ⚠️ ACCESS GRANTED // CLASSIFIED TRANSMISSION:<br><br>
+                Happy 15th Birthday, <span style="color:#ceae47; font-weight:bold;">Neakail Wessels</span>!<br> 
+                You have successfully dominated the server layout. Keep carrying the squad and tearing up the leaderboard, <span style="color:#ceae47; font-weight:bold;">Nukey_WP</span>. Your team has your six. Out.
+            </p>
+            <button class="btn-modal-close" onclick="closeIntelModal()">Return to Menu</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Ambient Matrix Weather / Rain Particles System ---
+        const rainCanvas = document.getElementById('rainCanvas');
+        const rCtx = rainCanvas.getContext('2d');
+        let rainDrops = [];
+
+        function resizeCanvases() {
+            rainCanvas.width = window.innerWidth;
+            rainCanvas.height = window.innerHeight;
+            fwCanvas.width = window.innerWidth;
+            fwCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvases);
+        resizeCanvases();
+
+        for (let i = 0; i < 75; i++) {
+            rainDrops.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                len: Math.random() * 20 + 10,
+                speed: Math.random() * 15 + 15
+            });
+        }
+
+        function drawWeather() {
+            rCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+            rCtx.strokeStyle = 'rgba(174, 194, 224, 0.16)';
+            rCtx.lineWidth = 1.5;
+            for (let i = 0; i < rainDrops.length; i++) {
+                let p = rainDrops[i];
+                rCtx.beginPath();
+                rCtx.moveTo(p.x, p.y);
+                rCtx.lineTo(p.x - 2, p.y + p.len);
+                rCtx.stroke();
+                p.y += p.speed;
+                p.x -= 1;
+                if (p.y > rainCanvas.height) {
+                    p.y = -20;
+                    p.x = Math.random() * rainCanvas.width;
+                }
+            }
+            requestAnimationFrame(drawWeather);
+        }
+        drawWeather();
+
+
+        // --- DEPLOYMENT SEQUENCE TRIGGER (Fixes Sound Engine Problems) ---
+        function initiateDeploymentSequence() {
+            // 1. Hide the user interaction gateway block immediately
+            document.getElementById('startGate').classList.add('hidden');
+            
+            // 2. Reveal and boot up the core tactical layout structure
+            const terminal = document.getElementById('mainTerminal');
+            terminal.classList.add('visible');
+            
+            // 3. Force audio tracks to play now that interaction constraints are clear
+            const rankUpSfx = document.getElementById('rankUpAudio');
+            if(rankUpSfx) {
+                rankUpSfx.volume = 0.6;
+                rankUpSfx.play().catch(err => console.log("Audio play error:", err));
+            }
+
+            // 4. Trigger structural layout rumble animation matching audio cue impacts
+            setTimeout(() => {
+                terminal.classList.add('screen-shake');
+            }, 100);
+
+            // 5. Initialize progress bars and tickers concurrently
+            setTimeout(() => {
+                document.getElementById('progressBarFill').classList.add('animate-fill');
+
+                let currentXp = 0;
+                const totalTarget = 1000;
+                const incrementalTick = setInterval(() => {
+                    currentXp += 20;
+                    if(currentXp >= totalTarget) {
+                        currentXp = totalTarget;
+                        clearInterval(incrementalTick);
+                    }
+                    document.getElementById('xpNumberCounter').innerText = `+${currentXp} / 1000 XP`;
+                }, 45);
+            }, 500);
+        }
+
+        // Keyboard Shortcut integration for global key tracking
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'x' || e.key === 'X') {
+                openSecureIntelModal();
+            }
+        });
+
+
+        // --- Interactive Modals & Fireworks Particle Engines ---
+        const fwCanvas = document.getElementById('fwCanvas');
+        const fCtx = fwCanvas.getContext('2d');
+        let fireworksArr = [];
+        let activeCelebration = false;
+
+        function openSecureIntelModal() {
+            document.getElementById('intelModal').classList.add('active');
+            
+            // Activate looped background birthday custom audio tracking elements
+            const bdayMusic = document.getElementById('birthdayAudio');
+            if(bdayMusic) {
+                bdayMusic.volume = 0.4;
+                bdayMusic.play().catch(() => {});
+            }
+
+            // Fire up active particle rendering logic engine
+            if (!activeCelebration) {
+                activeCelebration = true;
+                spawnExplosion();
+                generateFireworksLoop();
+            }
+        }
+
+        function closeIntelModal() {
+            document.getElementById('intelModal').classList.remove('active');
+            activeCelebration = false;
+            fireworksArr = [];
+            fCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+        }
+
+        class FireworkParticle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.dx = Math.random() * 6 - 3;
+                this.dy = Math.random() * 6 - 3;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.015 + 0.01;
+            }
+            update() {
+                this.x += this.dx;
+                this.y += this.dy;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                fCtx.save();
+                fCtx.globalAlpha = this.alpha;
+                fCtx.fillStyle = this.color;
+                fCtx.beginPath();
+                fCtx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                fCtx.fill();
+                fCtx.restore();
+            }
+        }
+
+        function spawnExplosion() {
+            if(!activeCelebration) return;
+            const targetX = Math.random() * fwCanvas.width;
+            const targetY = Math.random() * (fwCanvas.height * 0.6);
+            const paletteList = ['#ceae47', '#fff', '#4caf50', '#b99326', '#388e3c'];
+            const assignedColor = paletteList[Math.floor(Math.random() * paletteList.length)];
+            
+            for(let i=0; i<40; i++) {
+                fireworksArr.push(new FireworkParticle(targetX, targetY, assignedColor));
+            }
+            setTimeout(spawnExplosion, Math.random() * 400 + 200);
+        }
+
+        function generateFireworksLoop() {
+            if(!activeCelebration) return;
+            fCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            
+            for(let i = fireworksArr.length - 1; i >= 0; i--) {
+                let p = fireworksArr[i];
+                p.update();
+                p.draw();
+                if(p.alpha <= 0) fireworksArr.splice(i, 1);
+            }
+            requestAnimationFrame(generateFireworksLoop);
+        }
+    </script>
+</body>
+</html>
